@@ -45,23 +45,37 @@ class FoodContext:
             if re.search(pattern, text):
                 self.constraints["diet"] = diet
                 break
-        budget = re.search(r"(?:under|below|within|budget(?: of)?|up to|less than)\s*(?:₹|rs\.?\s*|inr\s*)?\s*(\d+(?:\.\d+)?)", text)
-        if budget and not re.search(r"(?:minutes?|mins?)\b", text[budget.end():budget.end()+9]):
-            self.constraints["budget"] = budget.group(1)
-        eta = re.search(r"(?:within|under|in|less than)\s+(\d+)\s*(?:minutes?|mins?)\b", text)
+        budget = re.search(
+            r"(?:under|below|within|budget(?: of)?|up to|less than)\s*(?:₹|rs\.?\s*|inr\s*)?\s*(\d+(?:\.\d+)?)"
+            r"|(?:₹|rs\.?\s*|inr\s*)?\b(\d+(?:\.\d+)?)\s*(?:₹|rs\.?|inr|rupees?)?\s*(?:ke andar|se kam|tak|ke neeche)\b",
+            text,
+        )
+        if budget and (budget.group(2) or not re.search(r"(?:minutes?|mins?)\b", text[budget.end():budget.end()+9])):
+            amount_str = budget.group(1) or budget.group(2)
+            # Avoid treating "30 min ke andar" as a budget.
+            snippet = budget.group(0)
+            if not re.search(r"\b(?:minutes?|mins?)\b", snippet):
+                self.constraints["budget"] = amount_str
+        eta = re.search(
+            r"(?:within|under|in|less than)\s+(\d+)\s*(?:minutes?|mins?)\b"
+            r"|\b(\d+)\s*(?:minutes?|mins?)\s*(?:mein|me|ke andar|tak)\b",
+            text,
+        )
         if eta:
-            self.constraints["max_eta"] = int(eta.group(1))
-        if re.search(r"\b(?:spicy|hot)\b", text):
-            self.constraints["min_spice"] = 3
-        if re.search(r"\b(?:mild|not spicy|less spicy)\b", text):
+            self.constraints["max_eta"] = int(eta.group(1) or eta.group(2))
+        if re.search(r"\b(?:mild|not spicy|less spicy|spicy kam|kam spicy|teekha kam|kam teekha|halka)\b", text):
             self.constraints.pop("min_spice", None)
             self.constraints["max_spice"] = 2
-        if re.search(r"\b(?:spicy|hot)\b", text) and not re.search(r"\b(?:mild|not spicy|less spicy)\b", text):
+        elif re.search(r"\b(?:spicy|hot|teekha|zyada spicy|jyada spicy|chatpata)\b", text):
+            self.constraints["min_spice"] = 3
             self.constraints.pop("max_spice", None)
-        avoid = re.search(r"\b(?:without|avoid|allergic to|allergy to|no)\s+([a-z_ -]+?)(?=[,.!?]|\s+(?:under|within|for|please|and (?:find|show))\b|$)", text)
+        avoid = re.search(r"\b(?:without|avoid|allergic to|allergy to|no|bina)\s+([a-z_ -]+?)(?=[,.!?]|\s+(?:under|within|for|please|and (?:find|show)|ke andar|mein)\b|$)", text)
         if avoid:
-            values = [allergen(v) for v in re.split(r"\s+(?:and|or)\s+|\s*,\s*", avoid.group(1)) if v.strip()]
+            values = [allergen(v) for v in re.split(r"\s+(?:and|or|aur)\s+|\s*,\s*", avoid.group(1)) if v.strip()]
             self.constraints["avoid"] = sorted(set(self.constraints.get("avoid", []) + values))
+        avoid_suffix = re.search(r"\b([a-z_]+)\s+ke\s+bina\b", text)
+        if avoid_suffix:
+            self.constraints["avoid"] = sorted(set(self.constraints.get("avoid", []) + [allergen(avoid_suffix.group(1))]))
         rating = re.search(r"(?:rating(?: of)?|rated|at least)\s*(\d(?:\.\d+)?)\s*(?:stars?|rating)?", text)
         if rating and 0 <= float(rating.group(1)) <= 5 and not eta:
             self.constraints["min_rating"] = float(rating.group(1))

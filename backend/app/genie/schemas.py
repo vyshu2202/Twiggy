@@ -26,3 +26,4 @@ class ChatResponse(BaseModel):
     message: str
     tool_activity: list[Activity]
     confirmation_stage: str | None = None
+    usage: dict[str, int] | None = None

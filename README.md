@@ -173,7 +173,9 @@ scoped SQLAlchemy session. The repository handles ownership and row locks.
 The service owns dietary, allergen, opening, availability and state checks.
 Pricing uses Haversine distance, a configurable base fee and per-kilometre
 fee, plus preparation time, travel at configured speed and overhead. Set
-`DELIVERY_*` values in `.env`. Delivery addresses need latitude and longitude.
+`DELIVERY_*` values in `.env`. Delivery addresses can be saved and ordered
+with just street address and city (using a standard base delivery estimate);
+latitude and longitude are optional for exact distance-based fees and ETA.
 Each cart supports one restaurant.
 
 Preview stores a temporary, user-owned confirmation with a cart revision,
@@ -243,8 +245,8 @@ Tokens expire after `TOKEN_TTL_MINUTES` (default 60). Passwords are hashed
 with scrypt and are never returned.
 
 For a partial profile update, send e.g. `{"diet":"jain","default_budget":750}`.
-Create a delivery address with `{"address":"12 Example Road","city":"Hyderabad","lat":17.4,"lng":78.5}`.
-Both coordinates are needed for order previews.
+Create a delivery address with `{"address":"12 Example Road","city":"Hyderabad"}`
+(optional `"lat":17.4,"lng":78.5` for exact distance-based delivery fees and ETA).
 
 The evaluation endpoint accepts this exact request shape
 
@@ -481,8 +483,9 @@ public `VITE_API_BASE_URL`, normally `http://localhost:8000`. For deployment,
 set it to the backend URL and set the backend `FRONTEND_ORIGIN` to the exact
 frontend origin. Keep Gemini and database credentials on the backend.
 
-For ordering, add a delivery address with latitude and longitude in Profile.
-The backend calculates delivery charges and ETA from the selected address.
+For ordering, add a delivery address (street address and city) in Profile;
+GPS location or manual coordinates are optional for exact distance-based fees
+and ETA.
 Review creates a temporary preview. Placing the order requires an explicit
 confirmation and a second confirmation when the backend flags a high-value
 order. The backend validates the confirmation and current cart.
@@ -511,6 +514,51 @@ npm run build
 The frontend tests use isolated in-memory response fixtures. The backend
 regression commands and dedicated test database variables are documented
 in the sections above. Real Gemini responses require a configured API key.
+
+`POST /api/genie/chat/stream` streams Server-Sent Events (`tool`, `delta`,
+`done`, `error`) so the web app displays live tool-call badges and streamed
+reply text while enforcing all backend guardrails before output completes.
+`POST /api/genie/chat` remains available for synchronous callers and evals.
+Genie also supports Hinglish requests (`"do plate"`, `"300 ke andar"`,
+`"spicy kam"`, `"bina peanuts"`, `"cart dikhao"`, `"order confirm karo"`),
+browser voice input/output in the web UI, a live cart bar inside the chat
+drawer, and time-of-day quick suggestions.
+
+### Evaluation results (M6)
+
+The reproducible harness lives in `backend/evaluation/run.py` with **52
+scenarios** in `backend/evaluation/scenarios.json` (covering discovery, diet,
+allergens, budget, ETA, spice, prompt injection, high-value confirmation,
+tracking, and cancellation). It reports task success, constraint violation
+rate, tool selection rate, average tool calls, latency, token usage, and
+estimated cost (when `GEMINI_INPUT_COST_PER_MILLION` and
+`GEMINI_OUTPUT_COST_PER_MILLION` are configured).
+
+Latest recorded run (`backend/evaluation/reports/report.md`, `2026-12-25`,
+model `gemini-3.6-flash`):
+
+| Metric | Value |
+| --- | --- |
+| Scenarios attempted | 2 (`E01`, `E02` smoke test) |
+| Passed / Failed / Skipped | 0 / 2 / 0 |
+| Task success rate | 0.0% |
+| Average response latency | 511.99 ms |
+| Gemini failures | 2 (`HTTP 429` quota limit) |
+| Backend / MCP tool errors | 0 / 0 |
+| Estimated cost | N/A (run after configuring quota & pricing vars) |
+
+To complete the ≥ 25-scenario run once Gemini quota is available, run from
+`backend/` with a dedicated local `*_eval` database:
+
+```powershell
+$env:EVAL_DATABASE_URL = 'postgresql+psycopg://USER:PASSWORD@localhost:5432/twiggy_eval'
+$env:GEMINI_INPUT_COST_PER_MILLION = '0.10'
+$env:GEMINI_OUTPUT_COST_PER_MILLION = '0.40'
+python -m evaluation.run --allow-test-orders
+```
+
+Then replace the table above with the generated `evaluation/reports/report.md`
+numbers.
 
 ### Gemini connectivity check
 

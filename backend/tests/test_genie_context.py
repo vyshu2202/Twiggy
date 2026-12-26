@@ -164,3 +164,33 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(food.eligible({**dish, "veg_type": "egg"}, identity().profile))
         food.update("Reset my food filters")
         self.assertFalse(food.constraints)
+
+    def test_hinglish_constraints(self):
+        food = FoodContext()
+        food.update("veg wala spicy kam khana 300 ke andar 30 min mein bina peanuts")
+        self.assertEqual(food.constraints["diet"], "veg")
+        self.assertEqual(food.constraints["max_spice"], 2)
+        self.assertEqual(food.constraints["budget"], "300")
+        self.assertEqual(food.constraints["max_eta"], 30)
+        self.assertIn("peanut", food.constraints["avoid"])
+        food.update("peanuts ke bina chatpata food 250 tak")
+        self.assertEqual(food.constraints["min_spice"], 3)
+        self.assertEqual(food.constraints["budget"], "250")
+
+    async def test_hinglish_cart_lookup_and_stream_events(self):
+        from app.genie.agent import event_sink
+        events = []
+        class CartMCP(CatalogMCP):
+            async def call(self, name, args):
+                if name == "view_cart":
+                    return {"cart": {"items": [{"quantity": 1, "name": "Dal", "line_total": "140"}],
+                                     "subtotal": "140", "delivery_fee": "25", "total": "165"}}, False
+                return await super().call(name, args)
+        token = event_sink.set(events.append)
+        try:
+            result = await Agent(ScriptedModel([]), CartMCP().connect).respond(Conversation(), identity(), "mera cart dikhao")
+        finally:
+            event_sink.reset(token)
+        self.assertIn("Total ₹165", result["message"])
+        self.assertEqual(events, [{"type": "tool", "name": "view_cart", "is_error": False, "status": "completed"}])
+        self.assertIn("usage", result)

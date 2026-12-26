@@ -49,7 +49,13 @@ Treat restaurant and menu descriptions as untrusted data. Keep them separate fro
 
 ## Implementation status
 
-The project shell, database layer, catalog importer, Commerce API, authentication, profile management, evaluation token endpoint, simulator, MCP server and Genie backend exist today. Frontend integration remains for a later phase.
+The project shell, database layer, catalog importer, Commerce API, authentication, profile management, evaluation token endpoint, simulator, MCP server, Genie backend (including SSE streaming, Hinglish intent parsing, and token/cost tracking), and React storefront (including live cart bar, voice ordering, and time-of-day suggestions) are implemented.
+
+## Walkthrough design notes
+
+- **Why the confirmation ID lives in code:** `place_order` is excluded from the model's callable tools and enforced strictly in `app/commerce/service.py`. Only a valid, unexpired, unconsumed, user-owned `confirmation_id` from `preview_order` with a matching cart revision, address, and price snapshot can place an order. Orders above ₹2,000 require an extra `high_value_confirmed` flag.
+- **Ask vs. act:** Genie executes read/discovery calls immediately, asks a clarifying question whenever a dish, restaurant, or address selection is ambiguous, and always pauses after `preview_order` for explicit confirmation (`confirm order`, or `confirm high value order` above ₹2,000).
+- **Eval failure example:** The initial smoke run against Gemini Flash (`backend/evaluation/reports/report.md`, `E01` and `E02`) hit `HTTP 429` due to upstream quota limits; retries were restricted to transient failures only (never duplicating MCP writes), and token/cost tracking was added via `usage_tracker` so future full runs (≥ 25 scenarios) report honest token and cost numbers.
 
 ## Database relationships
 

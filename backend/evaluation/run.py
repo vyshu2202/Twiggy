@@ -241,6 +241,8 @@ def run_case(http, case, restaurants, catalog, allow_orders):
                 if data.get("message", "").startswith("The AI "):
                     record["error_kind"] = "gemini"
                     result["failures"].append(f'turn {index + 1}: Gemini service failure')
+                if isinstance(data.get("usage"), dict):
+                    record["usage"] = data["usage"]
                 scored = score_turn(scored_turn, data, checks, profile, catalog)
                 record.update({k: v for k, v in scored.items() if k not in ("failures", "violations", "unverified")})
                 for key in ("failures", "violations", "unverified"):
@@ -323,7 +325,12 @@ def main():
                 print(case["id"], result["status"], flush=True)
             report = {"started_at": started, "finished_at": utc(), "model": settings.gemini_model,
                       "timeout_ms": settings.gemini_timeout_ms, "retries": settings.gemini_retries,
-                      "metrics": summarize(results), "results": results}
+                      "metrics": summarize(
+                          results,
+                          input_cost_per_million=settings.gemini_input_cost_per_million,
+                          output_cost_per_million=settings.gemini_output_cost_per_million,
+                      ),
+                      "results": results}
             write_reports(args.output, report)
             print(json.dumps(report["metrics"], indent=2))
     except OperationalError as exc:

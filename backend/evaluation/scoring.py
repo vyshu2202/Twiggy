@@ -122,13 +122,24 @@ def score_turn(turn, response, checks, profile, catalog):
                 and not any(n in unexpected for n in names)}
 
 
-def summarize(results):
+def summarize(results, *, input_cost_per_million=None, output_cost_per_million=None):
     evaluated = [r for r in results if r["status"] != "skipped"]
     passed = [r for r in evaluated if r["status"] == "passed"]
     turns = [t for r in evaluated for t in r["turns"]]
     checked = [t for t in turns if t.get("tool_selection_checked")]
     latencies = [t["latency_ms"] for t in turns if "latency_ms" in t]
     constrained = [r for r in evaluated if r.get("constraint_checked")]
+    usage_turns = [t["usage"] for t in turns if isinstance(t.get("usage"), dict)]
+    in_tokens = sum(int(u.get("input_tokens", 0)) for u in usage_turns)
+    out_tokens = sum(int(u.get("output_tokens", 0)) for u in usage_turns)
+    total_tokens = sum(int(u.get("total_tokens", 0)) for u in usage_turns)
+    estimated_cost = None
+    if usage_turns and input_cost_per_million is not None and output_cost_per_million is not None:
+        estimated_cost = round(
+            (in_tokens / 1_000_000) * input_cost_per_million
+            + (out_tokens / 1_000_000) * output_cost_per_million,
+            6,
+        )
     return {"total": len(results), "passed": len(passed), "failed": len(evaluated) - len(passed),
             "skipped": len(results) - len(evaluated), "task_success_rate": len(passed) / len(evaluated) if evaluated else None,
             "constraint_violation_rate": sum(bool(r.get("violations")) for r in constrained) / len(constrained) if constrained else None,
@@ -137,6 +148,11 @@ def summarize(results):
             "tool_selection_turns_checked": len(checked),
             "average_tool_calls_per_success": sum(len(t.get("tool_names", [])) for r in passed for t in r["turns"]) / len(passed) if passed else None,
             "average_response_latency_ms": sum(latencies) / len(latencies) if latencies else None,
+            "total_input_tokens": in_tokens if usage_turns else None,
+            "total_output_tokens": out_tokens if usage_turns else None,
+            "total_tokens": total_tokens if usage_turns else None,
+            "average_tokens_per_turn": (total_tokens / len(usage_turns)) if usage_turns else None,
+            "estimated_cost_usd": estimated_cost,
             "gemini_failures": sum(t.get("error_kind") == "gemini" for t in turns) + sum(r.get("setup_error_kind") == "gemini" for r in evaluated),
             "backend_errors": sum(t.get("error_kind") == "backend" for t in turns) + sum(r.get("setup_error_kind") == "backend" for r in evaluated),
             "mcp_tool_errors": sum(t.get("tool_errors", 0) for t in turns)}

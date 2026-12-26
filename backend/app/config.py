@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.6-flash"
     gemini_timeout_ms: int = Field(default=60000, ge=1000, le=120000)
     gemini_retries: int = Field(default=2, ge=0, le=2)
+    gemini_input_cost_per_million: float | None = Field(default=None, ge=0)
+    gemini_output_cost_per_million: float | None = Field(default=None, ge=0)
     mcp_server_url: str = ""
     port: int = 8000
     genie_session_ttl_seconds: int = 1800

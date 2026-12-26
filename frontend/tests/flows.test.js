@@ -65,7 +65,7 @@ test('account, discovery, cart, checkout, tracking, profile and Genie flows', as
       const address = user.addresses.find(a => String(a.id) === path.split('/').at(-1))
       Object.assign(address, body); result = address
     }
-    else if (path === '/api/genie/chat') result = { conversation_id: '11111111-1111-1111-1111-111111111111',
+    else if (path === '/api/genie/chat' || path === '/api/genie/chat/stream') result = { conversation_id: '11111111-1111-1111-1111-111111111111',
       message: 'Your cart is empty.', tool_activity: [], confirmation_stage: null }
     else if (path === '/api/genie/reset') result = { ok: true }
     else throw new Error('Unexpected test request: ' + path)
@@ -144,12 +144,12 @@ test('account, discovery, cart, checkout, tracking, profile and Genie flows', as
     await within(dialog).findByText('Your cart is empty.')
     fireEvent.change(within(dialog).getByLabelText('Message Genie'), { target: { value: 'And my total?' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send message' }))
-    await waitFor(() => assert.equal(calls.filter(c => c.path === '/api/genie/chat').length, 2))
-    assert.equal(calls.filter(c => c.path === '/api/genie/chat')[1].body.conversation_id, '11111111-1111-1111-1111-111111111111')
+    await waitFor(() => assert.equal(calls.filter(c => c.path.startsWith('/api/genie/chat')).length, 2))
+    assert.equal(calls.filter(c => c.path.startsWith('/api/genie/chat'))[1].body.conversation_id, '11111111-1111-1111-1111-111111111111')
     const reset = within(dialog).getByRole('button', { name: 'Reset conversation' })
     await waitFor(() => assert.equal(reset.disabled, false))
     fireEvent.click(reset)
-    await within(dialog).findByText('What sounds good?')
+    await within(dialog).findByRole('heading', { level: 3 })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close Genie' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await screen.findByRole('link', { name: 'Sign in' })

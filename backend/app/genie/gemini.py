@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import random
+from contextvars import ContextVar
 
 import httpx
 from google import genai
@@ -10,6 +11,20 @@ from google.genai import errors, types
 from app.config import settings
 
 log = logging.getLogger(__name__)
+usage_tracker: ContextVar[dict[str, int] | None] = ContextVar("gemini_usage_tracker", default=None)
+
+
+def record_usage(response):
+    bucket = usage_tracker.get()
+    meta = getattr(response, "usage_metadata", None)
+    if bucket is None or meta is None:
+        return
+    prompt = int(getattr(meta, "prompt_token_count", 0) or 0)
+    output = int(getattr(meta, "candidates_token_count", 0) or 0)
+    total = int(getattr(meta, "total_token_count", 0) or (prompt + output))
+    bucket["input_tokens"] += prompt
+    bucket["output_tokens"] += output
+    bucket["total_tokens"] += total
 
 SYSTEM = """You are Twiggy Genie, a concise food ordering assistant.
 Use only tool results for restaurants, dishes, prices, carts and orders. Ask
@@ -29,7 +44,10 @@ allergen list describes the catalog only and cannot establish absence of cross-c
 Ask one question when a dish, address or order is ambiguous. For a meal for
 multiple people, clarify serving sizes if unavailable and respect the total budget.
 When comparing, distinguish dish ratings and prices from restaurant ETA estimates.
-Use only observed IDs. A different restaurant cannot be added to a nonempty cart."""
+Use only observed IDs. A different restaurant cannot be added to a nonempty cart.
+Understand English and Hinglish naturally (e.g. 'do plate', '300 ke andar', 'spicy kam',
+'bina peanuts', 'cart dikhao'). If the user writes in Hinglish, reply concisely in friendly
+Hinglish while keeping prices, dish names, confirmation prompts and tool-verified facts exact."""
 
 MESSAGES = {
     "configuration": "The AI assistant is not configured correctly.",
@@ -113,6 +131,7 @@ class Gemini:
             system_instruction=SYSTEM, tools=[types.Tool(function_declarations=declarations)],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True), max_output_tokens=2048)
         response = await self.request(contents, config)
+        record_usage(response)
         if not response.candidates or not response.candidates[0].content:
             reason = getattr(response.candidates[0], "finish_reason", None) if response.candidates else None
             log.warning("Gemini returned no usable candidate finish_reason=%s", getattr(reason, "name", "unknown"))

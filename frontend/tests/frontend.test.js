@@ -83,3 +83,12 @@ test('restaurant cards and quantity controls render from API values', async () =
   const quantity = renderToStaticMarkup(React.createElement(Quantity, { value: 1, onChange: () => {} }))
   assert.match(quantity, /disabled/)
 })
+
+test('time-of-day Genie suggestions adapt to hour', async () => {
+  const { timeSuggestions } = await vite.ssrLoadModule('/src/genie.jsx')
+  assert.match(timeSuggestions(8).title, /breakfast/i)
+  assert.match(timeSuggestions(13).title, /lunch/i)
+  assert.match(timeSuggestions(18).title, /snack/i)
+  assert.match(timeSuggestions(21).title, /dinner/i)
+  assert.match(timeSuggestions(2).title, /late-night/i)
+})

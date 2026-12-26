@@ -34,12 +34,15 @@ class EvaluationScoringTest(unittest.TestCase):
     def test_summary_uses_measured_denominators(self):
         results = [{"status": "passed", "constraint_checked": True, "violations": [], "turns": [
             {"tool_names": ["view_cart"], "latency_ms": 100, "tool_selection_checked": True,
-             "tool_selection_correct": True}]},
+             "tool_selection_correct": True,
+             "usage": {"input_tokens": 1000, "output_tokens": 500, "total_tokens": 1500}}]},
             {"status": "failed", "constraint_checked": True, "violations": ["diet mismatch"], "turns": [
                 {"latency_ms": 300, "error_kind": "gemini"}]}, {"status": "skipped", "turns": []}]
-        m = summarize(results)
+        m = summarize(results, input_cost_per_million=0.5, output_cost_per_million=2.0)
         self.assertEqual(m["task_success_rate"], 0.5)
         self.assertEqual(m["constraint_violation_rate"], 0.5)
         self.assertEqual(m["average_response_latency_ms"], 200)
         self.assertEqual(m["gemini_failures"], 1)
         self.assertEqual(m["average_tool_calls_per_success"], 1)
+        self.assertEqual(m["total_tokens"], 1500)
+        self.assertEqual(m["estimated_cost_usd"], 0.0015)

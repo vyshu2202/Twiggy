@@ -149,7 +149,16 @@ input:not([type=checkbox]), select { color: var(--ink); }
 .genie-launch svg { color: #e9d68b; }.chat-layer { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
 .chat-panel { pointer-events: auto; position: absolute; right: 22px; bottom: 20px; width: min(410px, calc(100% - 32px)); height: min(610px, calc(100% - 40px)); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: 0 12px 50px #22372935; }
 .chat-header, .chat-footer form { display: flex; align-items: center; gap: 10px; }.chat-header { padding: 15px; border-bottom: 1px solid var(--line); }
-.chat-header small { color: var(--muted); font-size: 12px; }.chat-header .icon-button { margin-left: auto; }
+.chat-header small { color: var(--muted); font-size: 12px; }.chat-header .icon-button:last-child { margin-left: 0; }.chat-header .voice-toggle { margin-left: auto; }
+.voice-toggle.active { background: #e8f1e4; border-color: var(--green); }
+.mic-button.listening { background: #fce8e6; border-color: #c5221f; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+.live-cart-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 15px; background: #f3f6ee; border-bottom: 1px solid var(--line); font-size: 13px; }
+.live-cart-toggle { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font-weight: 600; color: var(--deep); cursor: pointer; }
+.live-cart-items { width: 100%; border-top: 1px solid var(--line); padding-top: 6px; font-size: 12px; }
+.live-tools { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.tool-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.tool-pill.err { color: #b42318; border-color: #f3c1bd; }
 .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .chat-welcome { display: flex; flex-direction: column; align-items: start; gap: 10px; }.chat-welcome p { color: var(--muted); font-size: 14px; }
 .chat-welcome button { border: 1px solid var(--line); border-radius: 20px; background: #f5f4e9; padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; }

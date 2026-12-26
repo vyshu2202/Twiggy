@@ -1,17 +1,26 @@
 """Conversation orchestration and explicit order confirmation."""
 import json
 import re
+from contextvars import ContextVar
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from google.genai import types
 
 from app.config import settings
-from app.genie.gemini import Gemini, GeminiFailure
+from app.genie.gemini import Gemini, GeminiFailure, usage_tracker
 from app.genie.mcp_client import MCPUnavailable, connect_mcp
 
-CONFIRM = {"confirm", "yes confirm", "confirm order", "yes confirm order"}
+event_sink: ContextVar = ContextVar("genie_event_sink", default=None)
+
+CONFIRM = {"confirm", "yes confirm", "confirm order", "yes confirm order", "order confirm karo", "confirm karo order"}
 HIGH_CONFIRM = {"confirm high value order", "yes confirm high value order"}
+
+
+def emit_event(event):
+    sink = event_sink.get()
+    if sink is not None:
+        sink(event)
 
 
 def normalized(message):
@@ -20,8 +29,9 @@ def normalized(message):
 
 def requested_quantity(text):
     words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
-             "seven": 7, "eight": 8, "nine": 9, "ten": 10}
-    match = re.search(r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b", text)
+             "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+             "ek": 1, "do": 2, "teen": 3, "chaar": 4, "char": 4, "paanch": 5, "panch": 5}
+    match = re.search(r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|chaar|char|paanch|panch)\b", text)
     return (int(match.group(1)) if match.group(1).isdigit() else words[match.group(1)]) if match else 1
 
 
@@ -155,6 +165,14 @@ class Agent:
         self.connector = connector or connect_mcp
 
     async def respond(self, state, identity, message):
+        usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+        usage_token = usage_tracker.set(usage)
+        try:
+            return await self._respond(state, identity, message, usage)
+        finally:
+            usage_tracker.reset(usage_token)
+
+    async def _respond(self, state, identity, message, usage):
         text = normalized(message)
         state.food.update(message)
         food = state.food
@@ -165,11 +183,16 @@ class Agent:
                     }}, ensure_ascii=False))]
         activity = []
 
+        def record_activity(entry):
+            activity.append(entry)
+            emit_event({"type": "tool", "name": entry["name"], "is_error": entry["is_error"],
+                        "status": "failed" if entry["is_error"] else "completed"})
+
         def finish(reply, stage=None, content=None):
             turn.append(content if content is not None else text_content("model", reply))
             state.turns.append(turn)
             state.turns[:] = state.turns[-max(1, settings.genie_history_turns):]
-            return {"message": reply, "tool_activity": activity, "confirmation_stage": stage}
+            return {"message": reply, "tool_activity": activity, "confirmation_stage": stage, "usage": dict(usage)}
 
         pending = state.pending
         if pending and expired(pending):
@@ -177,7 +200,7 @@ class Agent:
             if text in CONFIRM | HIGH_CONFIRM:
                 return finish("That preview expired. Please request a new order preview.")
 
-        if pending and text == "yes":
+        if pending and text in {"yes", "haan", "ha", "ji"}:
             prompt = "confirm high value order" if pending["stage"] == "high_value" else "confirm order"
             return finish(f'Please reply "{prompt}" to confirm the displayed order.', pending["stage"])
         if pending and pending["stage"] == "high_value" and text in CONFIRM:
@@ -245,12 +268,12 @@ class Agent:
             food.address_id = None
 
         # A plain cart lookup needs no model call, so it also works during Gemini rate limits.
-        if re.fullmatch(r"(?:please )?(?:show(?: me)?|view|check|open) (?:my |the )?cart", text):
+        if re.fullmatch(r"(?:please )?(?:show(?: me)?|view|check|open) (?:my |the )?cart|(?:mera )?cart dikhao", text):
             args = {"address_id": food.address_id} if food.address_id else {}
             try:
                 async with self.connector(identity.token) as mcp:
                     result, failed = await mcp.call("view_cart", args)
-                    activity.append({"name": "view_cart", "result": result, "is_error": failed})
+                    record_activity({"name": "view_cart", "result": result, "is_error": failed})
                     if failed:
                         return finish("I couldn't retrieve your cart. " + result.get("error", "Please try again."))
                     return finish(cart_message(result["cart"]))
@@ -440,6 +463,8 @@ class Agent:
                                 result, failed = {"error": "Connection lost; action status may be unknown"}, True
                             seen[key] = (result, failed)
                             entry.update(result=result, is_error=failed)
+                            emit_event({"type": "tool", "name": entry["name"], "is_error": entry["is_error"],
+                                        "status": "failed" if entry["is_error"] else "completed"})
                             if failed and name == "view_cart":
                                 tool_failure = result.get("error", "I couldn't retrieve your cart.")
                             if not failed:
