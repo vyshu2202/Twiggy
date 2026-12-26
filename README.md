@@ -114,15 +114,19 @@ Review the dry-run count before applying and take a database backup first.
 
 ```powershell
 $env:SIMULATION_CATALOGUE_MODE = 'true'
-python -m app.db.simulation_availability
-python -m app.db.simulation_availability --apply
+# Configure DATABASE_URL in the environment or backend/.env first.
+python -m app.db.simulation_availability --expected-host localhost --expected-database twiggy
+python -m app.db.simulation_availability --expected-host localhost --expected-database twiggy --apply
 ```
 
 The backfill validates the supplied catalog and updates only NULL values whose
 dish and restaurant IDs match it, in one transaction. It preserves TRUE and FALSE
-and is safe to rerun. Use `--directory PATH` and `--format csv` for a different
-validated seed. On Render, set the environment variable in the service settings
-and run the same two Python commands in the service shell. Simulation mode does
+and is safe to rerun. Writes require an explicit expected host and database and
+a configured `DATABASE_URL` (environment or backend/.env). The configured host
+and connected database name are checked before the update. For an external
+production connection, follow the protected procedure in [DEPLOYMENT.md](DEPLOYMENT.md)
+and use `--require-remote`. Use `--directory PATH` and `--format csv` for a
+different validated seed. Simulation mode does
 not change checkout validation or restaurant opening status. For real inventory,
 leave it disabled and record verified availability separately. The older
 `availability --all` command overwrites every dish and should not be used for
@@ -194,8 +198,9 @@ python -m unittest discover -s tests -p test_commerce.py -v
 ```
 
 Tests create and remove a randomly named schema with isolated fixtures. They
-skip when `TEST_DATABASE_URL` is unset. The separate `test_database.py` checks
-the imported catalog and should be run against a seeded test database.
+skip when `TEST_DATABASE_URL` is unset. The separate `test_database.py` uses the
+same variable, requires a seeded database whose name ends in `_test`, and checks
+the imported catalog; it never falls back to the general `DATABASE_URL`.
 
 ## Accounts and evaluation tokens
 

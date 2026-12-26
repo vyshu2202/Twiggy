@@ -13,7 +13,7 @@ from app.db.models import Address, User
 log = logging.getLogger(__name__)
 
 
-def destination(db, user_id, address_id=None):
+def destination(db, user_id, address_id=None, *, require_coordinates=False):
     query = select(Address).where(Address.user_id == user_id)
     if address_id is not None:
         address = db.scalar(query.where(Address.id == address_id))
@@ -22,7 +22,12 @@ def destination(db, user_id, address_id=None):
     else:
         address = db.scalar(query.where(Address.lat.is_not(None), Address.lng.is_not(None))
                             .order_by(Address.id).limit(1))
-    if address is None or address.lat is None or address.lng is None:
+        if address is None and not require_coordinates:
+            address = db.scalar(query.order_by(Address.id).limit(1))
+    if address is None:
+        raise HTTPException(422, "A delivery address with coordinates is required"
+                            if require_coordinates else "Please add a delivery address first")
+    if require_coordinates and (address.lat is None or address.lng is None):
         raise HTTPException(422, "A delivery address with coordinates is required")
     return address
 
@@ -38,7 +43,8 @@ def dispatch(db, user, name, args):
     if name == "search_restaurants":
         lat = lng = None
         if args.get("address_id") is not None or args.get("max_eta") is not None:
-            address = destination(db, user.id, args.get("address_id"))
+            address = destination(db, user.id, args.get("address_id"),
+                                  require_coordinates=args.get("max_eta") is not None)
             lat, lng = address.lat, address.lng
         results = service.search(db, city=args["city"], cuisine=args.get("cuisine"),
                                  diet=args.get("diet"), required_diet=user.profile.diet,

@@ -1,22 +1,39 @@
 """PostgreSQL integration checks. Run after migration and catalog import."""
+import os
 import unittest
 from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import func, select, text
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.db.models import (
     Address, Cart, CartItem, Dish, Order, OrderConfirmation, OrderItem,
     Restaurant, User, UserProfile, now,
 )
-from app.db.session import engine
 
 
+def make_test_engine(url_string):
+    url = make_url(url_string)
+    if not url.database or not url.database.lower().endswith("_test"):
+        raise RuntimeError("TEST_DATABASE_URL must target a dedicated *_test database")
+    return create_engine(url)
+
+
+@unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "Set TEST_DATABASE_URL to a seeded *_test database")
 class DatabaseTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = make_test_engine(os.environ["TEST_DATABASE_URL"])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.engine.dispose()
+
     def test_catalog_and_relationships(self):
-        with engine.connect() as connection:
+        with self.engine.connect() as connection:
             self.assertEqual(connection.scalar(text("SELECT 1")), 1)
             transaction = connection.begin_nested()
             try:
@@ -55,6 +72,12 @@ class DatabaseTest(unittest.TestCase):
             finally:
                 if transaction.is_active:
                     transaction.rollback()
+
+
+class DatabaseTargetTest(unittest.TestCase):
+    def test_catalog_test_requires_a_test_database_name(self):
+        with self.assertRaisesRegex(RuntimeError, "dedicated"):
+            make_test_engine("postgresql+psycopg://user@db.example.invalid/production")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,50 @@ python -m app.db.availability available --ids D0001 D0002
 
 Use actual approved IDs. Verify the importer's restaurant, dish and orphan counts. Check availability in PostgreSQL before opening ordering.
 
+### Existing simulation catalogue
+
+The importer preserves existing availability on reimport. Enabling simulation
+mode alone therefore does not change existing NULL values. For a hackathon
+simulation only, use the explicit backfill below. This assumes simulated stock;
+it does not verify real inventory or change restaurant opening status.
+
+From the repository root on Windows, configure the Render **external**
+PostgreSQL URL in the ignored local `backend/.env` as `DATABASE_URL`. Do not put
+it in a command, commit it, or print it. The CLI loads this settings file when
+run from `backend/`. Obtain the hostname and database name independently from
+the Render dashboard. Use the hidden-input mode below; it aborts rather than
+falling back to visible input if the terminal cannot hide the entries.
+
+```powershell
+Set-Location .\backend
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+$env:SIMULATION_CATALOGUE_MODE = 'true'
+
+.\.venv\Scripts\python.exe -m app.db.simulation_availability --interactive
+```
+
+The URL is read from the local settings file. The command prompts for the
+expected hostname and database name without echoing them and performs a
+read-only dry run. Confirm the target in the dashboard and review the count.
+Take a backup and obtain approval before the following write command.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.db.simulation_availability --interactive --apply
+```
+
+`--apply` is the explicit production write: it checks the configured host,
+connected database name and remote TLS settings, then updates only NULL values
+matching the bundled dish/restaurant ID pairs in one transaction. A failure
+rolls back the transaction. TRUE and FALSE values and restaurant status are
+preserved. Rerunning should update zero rows.
+Afterward, clear the transient simulation/TLS flags. Remove or replace the
+external URL in the local `.env` if you no longer need it.
+
+```powershell
+Remove-Item Env:PGSSLMODE -ErrorAction SilentlyContinue
+Remove-Item Env:SIMULATION_CATALOGUE_MODE -ErrorAction SilentlyContinue
+```
+
 ## Render backend
 
 Create a Blueprint from `render.yaml`, or create a Python web service with the repository root as its root directory. The build command installs `backend/requirements.txt`. The start command runs migrations and launches Uvicorn on Render's assigned port. The readiness path is `/ready`, which checks PostgreSQL. `/health` reports process health.

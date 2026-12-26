@@ -156,6 +156,9 @@ input:not([type=checkbox]), select { color: var(--ink); }
 .bubble { max-width: 94%; padding: 11px 13px; border-radius: 14px; background: #ebefe3; font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .bubble.user { align-self: end; background: var(--green); color: white; }.bubble.genie { align-self: start; }
 .bubble small { display: block; font-size: 10px; font-weight: 750; opacity: .75; margin-bottom: 4px; }.bubble details { margin-top: 8px; font-size: 12px; }.bubble summary { cursor: pointer; }
+.optional-coords { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; background: #faf9f4; }
+.optional-coords summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+.optional-coords[open] summary { margin-bottom: 10px; }
 .activity-line { margin-top: 8px; }.activity-result { background: var(--paper); border-radius: 9px; padding: 9px; margin-top: 5px; }
 .activity-result .summary-line { padding: 4px 0; }.activity-result small { margin-top: 5px; }
 .chat-footer { border-top: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; align-items: start; gap: 8px; }

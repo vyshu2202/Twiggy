@@ -151,9 +151,9 @@ def quote(db, user, cart, address_id):
     address = db.scalar(select(Address).where(Address.id == address_id, Address.user_id == user.id))
     if not address:
         raise HTTPException(404, "Address not found")
-    if address.lat is None or address.lng is None:
-        raise HTTPException(422, "Delivery address coordinates are required")
-    if not (-90 <= address.lat <= 90 and -180 <= address.lng <= 180):
+    if (address.lat is None) != (address.lng is None):
+        raise HTTPException(422, "Provide both latitude and longitude")
+    if address.lat is not None and not (-90 <= address.lat <= 90 and -180 <= address.lng <= 180):
         raise HTTPException(422, "Invalid delivery coordinates")
     for item in cart.items:
         validate_dish(item.dish, user)
@@ -167,7 +167,9 @@ def quote(db, user, cart, address_id):
                                      restaurant, address.lat, address.lng)
     view.update(delivery_fee=fee, total=total, eta_minutes=eta)
     snapshot = {"version": cart.version, "address_id": address.id, "address": address.address,
-                "lat": str(address.lat), "lng": str(address.lng), "restaurant_id": restaurant.id,
+                "lat": str(address.lat) if address.lat is not None else None,
+                "lng": str(address.lng) if address.lng is not None else None,
+                "restaurant_id": restaurant.id,
                 "items": [{"dish_id": i["dish_id"], "name": i["name"], "quantity": i["quantity"],
                            "unit_price": str(i["unit_price"])} for i in view["items"]],
                 "subtotal": str(view["subtotal"]), "fee": str(fee), "total": str(total), "eta": eta}

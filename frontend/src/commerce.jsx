@@ -91,11 +91,11 @@ function AddressPicker({ value, onChange, onLocation, locating, locationError })
   const selected = user.addresses.find(a => String(a.id) === String(value))
   return <div className="form-stack"><label>Delivery address<select value={value || ''} disabled={locating} onChange={e => onChange(e.target.value)}>
     <option value="">Select an address</option>{user.addresses
-      .map(a => <option key={a.id} value={a.id}>{a.address}, {a.city}{hasCoordinates(a) ? '' : ' · location needed'}</option>)}</select></label>
-    {selected && !hasCoordinates(selected) && <><p className="muted">Delivery needs a location for this address.</p>
+      .map(a => <option key={a.id} value={a.id}>{a.address}, {a.city}</option>)}</select></label>
+    {selected && !hasCoordinates(selected) && <><p className="muted">Using a standard delivery estimate for this address.</p>
       <button type="button" className="outline-button" disabled={locating} onClick={onLocation}>
         {locating ? 'Getting location…' : 'Use current location for this address'}</button>
-      <small className="muted">Use this only when you are at the selected delivery address.</small></>}
+      <small className="muted">Optional: use this only when you are at the selected delivery address for an exact ETA.</small></>}
     <ErrorBox error={locationError}/>
     <a className="text-link" href="#/profile">Manage addresses <Icon name="arrow" size={14}/></a></div>
 }
@@ -105,7 +105,7 @@ export function CartPage({ checkout = false }) {
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState('')
   const selectedAddress = user.addresses.find(a => String(a.id) === addressId)
-  const { quote, error, loading, refresh } = useQuote(cart, hasCoordinates(selectedAddress) ? addressId : '')
+  const { quote, error, loading, refresh } = useQuote(cart, addressId)
   async function setCurrentLocation() {
     if (!selectedAddress || locating) return
     setLocating(true); setLocationError('')
@@ -113,7 +113,7 @@ export function CartPage({ checkout = false }) {
       const coords = await currentCoordinates()
       await request(`/api/profile/addresses/${selectedAddress.id}`, { method: 'PUT', body: {
         address: selectedAddress.address, city: selectedAddress.city, ...coords } })
-      await refreshUser(); toast('Delivery location saved.')
+      await refreshUser(); refresh(); toast('Delivery location saved.')
     } catch (err) { setLocationError(err.message) } finally { setLocating(false) }
   }
   const [confirmed, setConfirmed] = useState(false)

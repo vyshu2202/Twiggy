@@ -100,7 +100,7 @@ export function ProfilePage() {
     </form><section className="panel form-stack"><h2>Delivery addresses</h2>
       {!user.addresses.length && <p className="muted">Add an address to calculate delivery and place orders.</p>}
       {user.addresses.map(a => <div className="address-card" key={a.id}><strong>{a.address}</strong>
-        <p>{a.city} · {a.lat != null ? 'Coordinates set' : 'Coordinates needed'}</p>
+        <p>{a.city} · {a.lat != null ? 'Exact location set' : 'Standard delivery estimate'}</p>
         <div className="inline-actions"><button className="text-link" onClick={() => {
           setEditing(a.id); setAddress({ address: a.address, city: a.city, lat: a.lat ?? '', lng: a.lng ?? '' })
         }}>Edit</button><button className="text-link danger-text" disabled={busy} onClick={() => {
@@ -112,16 +112,22 @@ export function ProfilePage() {
       <form className="form-stack" onSubmit={saveAddress}>
         <h3>{editing ? 'Edit address' : 'Add an address'}</h3>
         <label>Street address<input required maxLength="1000" value={address.address}
+          placeholder="House/Flat no., street, landmark"
           onChange={e => setAddress({ ...address, address: e.target.value })}/></label>
-        <label>City<input required value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })}/></label>
+        <label>City<input required maxLength="100" list="address-city-options" value={address.city}
+          onChange={e => setAddress({ ...address, city: e.target.value })}/>
+          <datalist id="address-city-options">{cities.map(c => <option key={c} value={c}/>)}</datalist></label>
         <button type="button" className="outline-button" disabled={locating || busy} onClick={useLocation}>
-          {locating ? 'Getting location…' : 'Use my current location'}</button>
-        <small className="muted">Use this only when you are at the delivery address.</small>
-        <div className="form-grid"><label>Latitude<input type="number" min="-90" max="90" step="any" value={address.lat}
-          onChange={e => setAddress({ ...address, lat: e.target.value })}/></label>
-          <label>Longitude<input type="number" min="-180" max="180" step="any" value={address.lng}
-            onChange={e => setAddress({ ...address, lng: e.target.value })}/></label></div>
-        <small className="muted">Coordinates are needed for delivery estimates. Use up to six decimal places.</small>
+          {locating ? 'Getting location…' : 'Use my current location (optional)'}</button>
+        <small className="muted">Coordinates are optional. Add your location for exact distance-based delivery fees and ETA, or save using just your address and city.</small>
+        <details className="optional-coords">
+          <summary>Optional: enter coordinates manually</summary>
+          <div className="form-grid"><label>Latitude<input type="number" min="-90" max="90" step="any" value={address.lat}
+            onChange={e => setAddress({ ...address, lat: e.target.value })}/></label>
+            <label>Longitude<input type="number" min="-180" max="180" step="any" value={address.lng}
+              onChange={e => setAddress({ ...address, lng: e.target.value })}/></label></div>
+          <small className="muted">Leave both blank to use a standard delivery estimate. Use up to six decimal places if entered.</small>
+        </details>
         <button className="primary-button" disabled={busy}>{editing ? 'Save address' : 'Add address'}</button>
         {editing && <button type="button" className="outline-button" onClick={() => {
           setEditing(null); setAddress(blankAddress(user.profile.city))

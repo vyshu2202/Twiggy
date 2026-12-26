@@ -221,22 +221,27 @@ class Agent:
             return finish("There is no active preview. Please request a new order preview.")
 
         forced_call = None
-        addresses = [a for a in identity.addresses if a.get("has_coordinates")]
+        all_addresses = identity.addresses
+        coord_addresses = [a for a in all_addresses if a.get("has_coordinates")]
         address_match = re.search(r"\baddress\s*#?\s*(\d+)\b", text)
         if address_match:
             address_id = int(address_match.group(1))
-            if not any(a["id"] == address_id for a in addresses):
-                return finish("That address is unavailable for delivery. Please choose an address with coordinates.")
+            chosen = next((a for a in all_addresses if a["id"] == address_id), None)
+            if not chosen:
+                return finish("That address is unavailable for delivery. Please choose one of your saved addresses.")
+            pending_action = food.pending_action
+            if pending_action and pending_action["name"] == "search_restaurants" and not chosen.get("has_coordinates"):
+                return finish("That address does not have coordinates for ETA filtering. Choose another address or remove the ETA limit.")
             food.address_id = address_id
-            if food.pending_action:
-                action, food.pending_action = food.pending_action, None
+            if pending_action:
+                action, food.pending_action = pending_action, None
                 args = {**action["args"], "address_id": address_id}
                 forced_call = types.Content(role="model", parts=[types.Part(
                     function_call=types.FunctionCall(name=action["name"], args=args))])
                 text = action["text"]
         else:
             food.pending_action = None
-        if food.address_id and not any(a["id"] == food.address_id for a in addresses):
+        if food.address_id and not any(a["id"] == food.address_id for a in all_addresses):
             food.address_id = None
 
         # A plain cart lookup needs no model call, so it also works during Gemini rate limits.
@@ -363,18 +368,22 @@ class Agent:
                             responses.append(types.Part(function_response=types.FunctionResponse(
                                 id=call.id, name=name, response={"error": "Invalid tool arguments"})))
                             continue
-                        needs_address = name == "preview_order" or (name == "search_restaurants" and
-                            (food.constraints.get("max_eta") or args.get("max_eta") is not None))
-                        if needs_address and not food.address_id and len(addresses) != 1:
+                        needs_coords = name == "search_restaurants" and bool(
+                            food.constraints.get("max_eta") or args.get("max_eta") is not None)
+                        needs_address = name == "preview_order" or needs_coords
+                        candidates = coord_addresses if needs_coords else all_addresses
+                        if needs_address and not (food.address_id and any(a["id"] == food.address_id for a in candidates)) and len(candidates) != 1:
                             # The model's call was not executed, so do not retain an unanswered call.
                             turn.pop()
-                            if not addresses:
-                                return finish("Please add a delivery address with coordinates first.")
+                            if not candidates:
+                                return finish("Please add a delivery address with coordinates for ETA filtering."
+                                              if needs_coords else "Please add a delivery address first.")
                             food.pending_action = {"name": name, "args": args, "text": text}
-                            return finish(address_question(addresses))
+                            return finish(address_question(candidates))
                         if name in {"search_restaurants", "preview_order"}:
-                            chosen_address = food.address_id or (addresses[0]["id"] if len(addresses) == 1 else None)
-                            if chosen_address:
+                            chosen_address = (food.address_id if food.address_id and any(a["id"] == food.address_id for a in candidates)
+                                              else (candidates[0]["id"] if len(candidates) == 1 else None))
+                            if chosen_address and (name == "preview_order" or any(a["id"] == chosen_address and a.get("has_coordinates") for a in all_addresses)):
                                 args["address_id"] = chosen_address
                             else:
                                 args.pop("address_id", None)
