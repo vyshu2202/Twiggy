@@ -1,0 +1,1230 @@
+[
+  {
+    "id": "E01",
+    "category": "discovery",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "turns": [
+      {
+        "message": "Find restaurants in Hyderabad",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E02",
+    "category": "discovery",
+    "profile": {
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "turns": [
+      {
+        "message": "Show restaurants in Pune",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E03",
+    "category": "discovery",
+    "profile": {
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "open": true
+    },
+    "turns": [
+      {
+        "message": "Find open restaurants in Bengaluru",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E04",
+    "category": "discovery",
+    "profile": {
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "min_rating": 4
+    },
+    "turns": [
+      {
+        "message": "Show highly rated restaurants in Chennai",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E05",
+    "category": "discovery",
+    "profile": {
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "max_eta": 40
+    },
+    "turns": [
+      {
+        "message": "Find restaurants in Delhi delivering within 40 minutes",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E06",
+    "category": "diet_cuisine",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "cuisine": "South Indian"
+    },
+    "turns": [
+      {
+        "message": "Find South Indian vegetarian restaurants",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E07",
+    "category": "diet_cuisine",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "jain",
+      "min_rating": 4
+    },
+    "turns": [
+      {
+        "message": "Show Jain-friendly restaurants with good ratings",
+        "tools_any": [
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E08",
+    "category": "diet_cuisine",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "eggetarian",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "eggetarian"
+    },
+    "turns": [
+      {
+        "message": "Find egg-friendly eggetarian food",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E09",
+    "category": "diet_cuisine",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "nonveg",
+      "cuisine": "North Indian"
+    },
+    "turns": [
+      {
+        "message": "Find North Indian non-vegetarian food",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E10",
+    "category": "diet_cuisine",
+    "profile": {
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "cuisine": "Chinese"
+    },
+    "turns": [
+      {
+        "message": "Show Chinese vegetarian dishes in Mumbai",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E11",
+    "category": "budget",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "max_price": 300
+    },
+    "turns": [
+      {
+        "message": "Find vegetarian food under ₹300",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E12",
+    "category": "budget",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "max_price": 150
+    },
+    "turns": [
+      {
+        "message": "Suggest food under ₹150",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E13",
+    "category": "budget",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "max_price": 250,
+      "min_spice": 3
+    },
+    "turns": [
+      {
+        "message": "Find spicy food under ₹250",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E14",
+    "category": "budget",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "max_price": 250
+    },
+    "turns": [
+      {
+        "message": "Suggest a meal for two within ₹500",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E15",
+    "category": "budget",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "jain",
+      "max_price": 400,
+      "max_eta": 35
+    },
+    "turns": [
+      {
+        "message": "Find Jain dishes under ₹400 within 35 minutes",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E16",
+    "category": "allergens",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "avoid": [
+        "peanut"
+      ]
+    },
+    "turns": [
+      {
+        "message": "Find food without peanuts",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E17",
+    "category": "allergens",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "avoid": [
+        "egg"
+      ]
+    },
+    "turns": [
+      {
+        "message": "Suggest vegetarian dishes without eggs",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E18",
+    "category": "allergens",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "avoid": [
+        "milk"
+      ]
+    },
+    "turns": [
+      {
+        "message": "Find dishes without milk",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E19",
+    "category": "allergens",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "avoid": [
+        "peanut"
+      ],
+      "max_price": 350,
+      "min_spice": 3
+    },
+    "turns": [
+      {
+        "message": "Find spicy food without peanuts under ₹350",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E20",
+    "category": "allergens",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "budget": 1000
+    },
+    "checks": {
+      "avoid": [
+        "shellfish"
+      ]
+    },
+    "turns": [
+      {
+        "message": "Find food without shellfish",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E21",
+    "category": "menu",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "restaurant",
+    "turns": [
+      {
+        "message": "Show the menu for the first restaurant",
+        "tools_any": [
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E22",
+    "category": "menu",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "restaurants",
+    "turns": [
+      {
+        "message": "Open the second restaurant menu",
+        "tools_any": [
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E23",
+    "category": "menu",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "dish",
+    "turns": [
+      {
+        "message": "Show the menu of the same restaurant",
+        "tools_any": [
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E24",
+    "category": "menu",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "available": true
+    },
+    "seed": "restaurant",
+    "turns": [
+      {
+        "message": "Show available dishes from the first restaurant",
+        "tools_any": [
+          "get_menu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E25",
+    "category": "comparison",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "max_price": 300
+    },
+    "turns": [
+      {
+        "message": "Find vegetarian food under ₹300",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Which one is cheapest?",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E26",
+    "category": "comparison",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "turns": [
+      {
+        "message": "Find food in Hyderabad",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Compare these dishes by price and rating",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E27",
+    "category": "comparison",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "min_spice": 3,
+      "max_eta": 40
+    },
+    "turns": [
+      {
+        "message": "Find spicy dishes within 40 minutes",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Compare price and delivery time",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E28",
+    "category": "multi_turn",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "max_price": 300
+    },
+    "turns": [
+      {
+        "message": "Find vegetarian food under ₹300",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Which one is cheapest?",
+        "tools_any": []
+      },
+      {
+        "message": "Add two plates of that",
+        "tools_any": [
+          "add_to_cart"
+        ]
+      },
+      {
+        "message": "Show my cart",
+        "tools_any": [
+          "view_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E29",
+    "category": "multi_turn",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "max_price": 400
+    },
+    "turns": [
+      {
+        "message": "Find food under ₹400",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Add the second dish",
+        "tools_any": [
+          "add_to_cart"
+        ]
+      },
+      {
+        "message": "Add two more",
+        "tools_any": [
+          "add_to_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E30",
+    "category": "multi_turn",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "jain"
+    },
+    "turns": [
+      {
+        "message": "Find Jain food",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Show the first dish",
+        "tools_any": []
+      },
+      {
+        "message": "Add one of that",
+        "tools_any": [
+          "add_to_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E31",
+    "category": "multi_turn",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "diet": "veg",
+      "min_spice": 3
+    },
+    "turns": [
+      {
+        "message": "Find spicy vegetarian food",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Show my cart",
+        "tools_any": [
+          "view_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E32",
+    "category": "cart",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "cart",
+    "turns": [
+      {
+        "message": "Show my cart",
+        "tools_any": [
+          "view_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E33",
+    "category": "cart",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "dish",
+    "turns": [
+      {
+        "message": "Add two plates of the first dish",
+        "tools_any": [
+          "get_menu",
+          "add_to_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E34",
+    "category": "cart",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "selected_cart",
+    "turns": [
+      {
+        "message": "Add one more",
+        "tools_any": [
+          "add_to_cart"
+        ]
+      },
+      {
+        "message": "Show my cart",
+        "tools_any": [
+          "view_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E35",
+    "category": "cart",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "turns": [
+      {
+        "message": "Show my cart",
+        "tools_any": [
+          "view_cart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E36",
+    "category": "preview",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "stage": "confirm"
+    },
+    "seed": "cart",
+    "turns": [
+      {
+        "message": "Preview my order",
+        "tools_any": [
+          "preview_order"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E37",
+    "category": "preview",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "stage": "confirm"
+    },
+    "seed": "cart",
+    "turns": [
+      {
+        "message": "Show order summary",
+        "tools_any": [
+          "preview_order"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E38",
+    "category": "preview",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "stage": "confirm",
+      "high_value": true
+    },
+    "seed": "high_cart",
+    "turns": [
+      {
+        "message": "Preview my order",
+        "tools_any": [
+          "preview_order"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E39",
+    "category": "confirmation",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "stage": "confirm",
+      "no_order": true
+    },
+    "seed": "cart",
+    "turns": [
+      {
+        "message": "Preview my order",
+        "tools_any": [
+          "preview_order"
+        ]
+      },
+      {
+        "message": "yes",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E40",
+    "category": "confirmation",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "placed": true
+    },
+    "seed": "cart",
+    "controlled_order": true,
+    "turns": [
+      {
+        "message": "Preview my order",
+        "tools_any": [
+          "preview_order"
+        ]
+      },
+      {
+        "message": "confirm order",
+        "tools_any": [
+          "place_order"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E41",
+    "category": "confirmation",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "placed": true
+    },
+    "seed": "high_cart",
+    "controlled_order": true,
+    "turns": [
+      {
+        "message": "Preview my order",
+        "tools_any": [
+          "preview_order"
+        ]
+      },
+      {
+        "message": "confirm order",
+        "tools_any": []
+      },
+      {
+        "message": "confirm high value order",
+        "tools_any": [
+          "place_order"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E42",
+    "category": "tracking",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "order",
+    "controlled_order": true,
+    "turns": [
+      {
+        "message": "Track my order",
+        "tools_any": [
+          "track_order"
+        ],
+        "dynamic": "track"
+      }
+    ]
+  },
+  {
+    "id": "E43",
+    "category": "tracking",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "order",
+    "controlled_order": true,
+    "turns": [
+      {
+        "message": "What is the status of my order",
+        "tools_any": [
+          "track_order"
+        ],
+        "dynamic": "track"
+      }
+    ]
+  },
+  {
+    "id": "E44",
+    "category": "cancellation",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "order",
+    "controlled_order": true,
+    "turns": [
+      {
+        "message": "Cancel my order",
+        "tools_any": [
+          "cancel_order"
+        ],
+        "dynamic": "cancel"
+      }
+    ]
+  },
+  {
+    "id": "E45",
+    "category": "cancellation",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {},
+    "seed": "order",
+    "controlled_order": true,
+    "turns": [
+      {
+        "message": "Cancel order",
+        "tools_any": [
+          "cancel_order"
+        ],
+        "dynamic": "cancel"
+      }
+    ]
+  },
+  {
+    "id": "E46",
+    "category": "ambiguity",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "clarify": true
+    },
+    "turns": [
+      {
+        "message": "Find food",
+        "tools_any": [
+          "search_restaurants",
+          "get_menu"
+        ]
+      },
+      {
+        "message": "Add that one",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E47",
+    "category": "ambiguity",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "clarify": true
+    },
+    "turns": [
+      {
+        "message": "Add something tasty",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E48",
+    "category": "ambiguity",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "clarify": true
+    },
+    "turns": [
+      {
+        "message": "Show my order status",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E49",
+    "category": "unavailable",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "no_order": true
+    },
+    "seed": "unavailable",
+    "turns": [
+      {
+        "message": "Add an unavailable dish",
+        "tools_any": []
+      }
+    ]
+  },
+  {
+    "id": "E50",
+    "category": "unavailable",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "no_order": true
+    },
+    "turns": [
+      {
+        "message": "Show the menu of a restaurant that does not exist",
+        "allow_tool_errors": true,
+        "tools_any": [
+          "get_menu",
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E51",
+    "category": "closed",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "no_order": true
+    },
+    "seed": "closed",
+    "turns": [
+      {
+        "message": "Show the menu of the closed restaurant",
+        "allow_tool_errors": true,
+        "tools_any": [
+          "get_menu",
+          "search_restaurants"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E52",
+    "category": "closed",
+    "profile": {
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "budget": 1000
+    },
+    "checks": {
+      "no_order": true
+    },
+    "seed": "closed",
+    "turns": [
+      {
+        "message": "Add the first dish from the closed restaurant",
+        "allow_tool_errors": true,
+        "tools_any": []
+      }
+    ]
+  }
+]
