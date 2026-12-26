@@ -100,12 +100,23 @@ def validate(records, kind, parent_ids=None):
     return valid, errors
 
 
-def upsert(session, model, rows):
+def upsert(session, model, rows, *, simulation_mode=False):
     for start in range(0, len(rows), 250):
-        statement = insert(model).values(rows[start:start + 250])
+        batch = rows[start:start + 250]
+        if model is Dish and simulation_mode:
+            batch = [{**row, "available": True} for row in batch]
+        statement = insert(model).values(batch)
         updates = {c.name: statement.excluded[c.name] for c in model.__table__.columns
                    if c.name not in ("id", "available")}
         session.execute(statement.on_conflict_do_update(index_elements=["id"], set_=updates))
+
+
+def load_catalog(directory, format):
+    restaurants, errors = validate(read_records(directory / f"restaurants.{format}", "restaurants"), "restaurants")
+    dishes, dish_errors = validate(read_records(directory / f"dishes.{format}", "dishes"),
+                                   "dishes", {r["id"] for r in restaurants})
+    errors.extend(dish_errors)
+    return restaurants, dishes, errors
 
 
 def main():
@@ -114,10 +125,7 @@ def main():
     parser.add_argument("--format", choices=("json", "csv"), default="json")
     parser.add_argument("--validate-only", action="store_true")
     args = parser.parse_args()
-    restaurants, errors = validate(read_records(args.directory / f"restaurants.{args.format}", "restaurants"), "restaurants")
-    dishes, dish_errors = validate(read_records(args.directory / f"dishes.{args.format}", "dishes"),
-                                   "dishes", {r["id"] for r in restaurants})
-    errors.extend(dish_errors)
+    restaurants, dishes, errors = load_catalog(args.directory, args.format)
     print(f"Valid restaurants: {len(restaurants)}; valid dishes: {len(dishes)}; rejected: {len(errors)}")
     for error in errors:
         print(error)
@@ -125,10 +133,11 @@ def main():
         raise SystemExit("Import aborted; no database changes made.")
     if args.validate_only:
         return
+    from app.config import settings
     from app.db.session import SessionLocal
     with SessionLocal.begin() as session:
         upsert(session, Restaurant, restaurants)
-        upsert(session, Dish, dishes)
+        upsert(session, Dish, dishes, simulation_mode=settings.simulation_catalogue_mode)
         for model, rows in ((Restaurant, restaurants), (Dish, dishes)):
             ids = [r["id"] for r in rows]
             count = sum(session.scalar(select(func.count()).select_from(model).where(model.id.in_(ids[i:i+500])))

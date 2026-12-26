@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     frontend_origin: str = "http://localhost:5173"
     database_url: str = ""
+    simulation_catalogue_mode: bool = False
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.6-flash"
     gemini_timeout_ms: int = Field(default=60000, ge=1000, le=120000)

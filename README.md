@@ -86,7 +86,7 @@ The importer defaults to the original `twiggy_genie_v1/*.json` files. Use `--for
 
 The integration test expects the supplied catalog in a dedicated test database. It creates test users and orders inside a rolled-back transaction. `alembic downgrade base` removes the schema and its data, so use it only on a disposable database.
 
-The supplied dataset has no dish availability field. Imported availability is NULL until explicitly set. Restaurant preparation time can be derived from its dishes' `prep_minutes`. The actual dish data includes spice level 0, which the schema accepts. `intents.json` is evaluation data and is not imported.
+The supplied dataset has no dish availability field. By default, new dishes have NULL (unknown) availability. Set `SIMULATION_CATALOGUE_MODE=true` only for the hackathon simulation to make newly imported dishes available. Reimports preserve existing availability, including NULL and FALSE. Restaurant preparation time can be derived from its dishes' `prep_minutes`. The actual dish data includes spice level 0, which the schema accepts. `intents.json` is evaluation data and is not imported.
 
 The initial PostgreSQL 17.10 verification passed with 120 restaurants, 3,000 dishes, zero rejected records, duplicate IDs or orphan dishes, and 25 dishes per restaurant. A second import kept the same counts. Alembic reported no schema drift and the relationship integration test passed.
 
@@ -103,10 +103,30 @@ evaluation endpoint.
 
 The source catalog has no availability flags. Set verified dish availability
 explicitly using `python -m app.db.availability available --ids D0001 D0002`.
-For a local demo only, `python -m app.db.availability available --all` marks
-the entire imported catalog available. This is an operator assumption.
-Use `unavailable` to reverse it. Unknown availability is excluded from menus
-and ordering.
+Unknown and unavailable dishes are excluded from menus and ordering. Restaurant
+opening status, dietary and allergen checks, and order confirmation remain enforced.
+
+For the simulated hackathon catalogue only, set `SIMULATION_CATALOGUE_MODE=true`
+in the backend environment. This assumes inventory for newly seeded dishes and
+does not verify real-world stock. To fill unknown values on an existing seed,
+run these commands from `backend/` against the intended simulation database.
+Review the dry-run count before applying and take a database backup first.
+
+```powershell
+$env:SIMULATION_CATALOGUE_MODE = 'true'
+python -m app.db.simulation_availability
+python -m app.db.simulation_availability --apply
+```
+
+The backfill validates the supplied catalog and updates only NULL values whose
+dish and restaurant IDs match it, in one transaction. It preserves TRUE and FALSE
+and is safe to rerun. Use `--directory PATH` and `--format csv` for a different
+validated seed. On Render, set the environment variable in the service settings
+and run the same two Python commands in the service shell. Simulation mode does
+not change checkout validation or restaurant opening status. For real inventory,
+leave it disabled and record verified availability separately. The older
+`availability --all` command overwrites every dish and should not be used for
+this backfill.
 
 Start the API with `python -m uvicorn app.main:app --reload`. Open
 http://localhost:8000/docs for request schemas.
@@ -462,11 +482,10 @@ Review creates a temporary preview. Placing the order requires an explicit
 confirmation and a second confirmation when the backend flags a high-value
 order. The backend validates the confirmation and current cart.
 
-The catalog must have available dishes for restaurants to appear. Set actual
-availability with `python -m app.db.availability available --ids DISH_ID`
-from `backend/`. For a disposable demonstration database only, the operator
-can mark the entire catalog available with
-`python -m app.db.availability available --all`.
+The catalog must have available dishes for restaurants to appear. For actual
+inventory, set verified values with `python -m app.db.availability available --ids DISH_ID`.
+For a simulated catalogue, use the opt-in mode and NULL-only backfill described
+in the Commerce API section above.
 
 The existing menu API returns available dishes only and has no category or
 image fields. The UI groups menus by dietary classification and uses
