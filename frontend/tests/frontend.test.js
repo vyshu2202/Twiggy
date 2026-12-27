@@ -92,3 +92,20 @@ test('time-of-day Genie suggestions adapt to hour', async () => {
   assert.match(timeSuggestions(21).title, /dinner/i)
   assert.match(timeSuggestions(2).title, /late-night/i)
 })
+
+test('voice transcript helper ignores interim entries and deduplicates repeated results', async () => {
+  const { extractFinalTranscript } = await vite.ssrLoadModule('/src/genie.jsx')
+  const make = (text, isFinal = true) => Object.assign([{ transcript: text }], { isFinal })
+  assert.equal(extractFinalTranscript([
+    make('order', false),
+    make('order', true),
+    make('order', true),
+    make('order chicken', true),
+    make('order chicken biryani', true),
+  ]), 'order chicken biryani')
+  assert.equal(extractFinalTranscript([
+    make('order chicken biryani', true),
+    make('no peanuts', true),
+  ]), 'order chicken biryani no peanuts')
+  assert.equal(extractFinalTranscript([make('still listening', false)]), '')
+})

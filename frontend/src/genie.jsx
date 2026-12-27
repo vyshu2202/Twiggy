@@ -44,6 +44,24 @@ function ActivityResult({ activity }) {
   </div>
 }
 
+export function extractFinalTranscript(results) {
+  const parts = []
+  for (let i = 0; i < (results?.length || 0); i += 1) {
+    const result = results[i]
+    if (!result?.isFinal) continue
+    const chunk = result[0]?.transcript?.replace(/\s+/g, ' ').trim()
+    if (!chunk) continue
+    const prev = parts.at(-1)
+    if (prev && chunk.toLowerCase().startsWith(prev.toLowerCase())) {
+      // Some browsers emit cumulative final results; keep the fuller phrase.
+      parts[parts.length - 1] = chunk
+    } else if (!prev || prev.toLowerCase() !== chunk.toLowerCase()) {
+      parts.push(chunk)
+    }
+  }
+  return parts.join(' ').trim()
+}
+
 function speakText(text) {
   try {
     const synth = globalThis.window?.speechSynthesis
@@ -108,19 +126,33 @@ export function GeniePanel() {
       return
     }
     setError('')
+    const previous = recognitionRef.current
+    if (previous) {
+      previous.onresult = null
+      previous.onerror = null
+      previous.onend = null
+      try { previous.abort() } catch { /* ignore */ }
+    }
+    const baseInput = input.trim()
     const recognition = new SpeechRec()
     recognition.lang = 'en-IN'
+    recognition.continuous = false
     recognition.interimResults = false
     recognition.maxAlternatives = 1
     recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim()
-      if (transcript) setInput(prev => (prev ? `${prev} ${transcript}` : transcript))
+      const spoken = extractFinalTranscript(event.results)
+      if (!spoken) return
+      // Replace the spoken segment against the pre-recording text so repeated events never append duplicates.
+      setInput(baseInput ? `${baseInput} ${spoken}` : spoken)
     }
     recognition.onerror = () => {
       setError('Could not capture voice input. Check microphone permissions and try again.')
       setListening(false)
     }
-    recognition.onend = () => setListening(false)
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) recognitionRef.current = null
+      setListening(false)
+    }
     recognitionRef.current = recognition
     setListening(true)
     try { recognition.start() } catch {
