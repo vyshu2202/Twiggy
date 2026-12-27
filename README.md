@@ -51,6 +51,13 @@ Open http://localhost:5173. Run `npm test` and `npm run build` in the frontend d
 
 ## Configuration
 
+Environment templates are provided for both services:
+
+| File | Purpose |
+| --- | --- |
+| `backend/.env.example` | Backend database, Gemini, MCP, authentication, confirmation, delivery and CORS settings |
+| `frontend/.env.example` | Public backend API URL for Vite |
+
 Copy the example files to `.env` in their respective directories. Backend settings include the PostgreSQL SQLAlchemy URL, Gemini API key, environment name and allowed frontend origin. Frontend settings contain the public API base URL. Never put secrets in variables prefixed with `VITE_`, since they are included in the browser bundle. Never commit real environment files.
 
 The frontend requires a running backend and populated catalog. Set `VITE_API_BASE_URL=http://localhost:8000` in `frontend/.env`. Set `FRONTEND_ORIGIN=http://localhost:5173` in `backend/.env` and configure `DATABASE_URL` and a private `TOKEN_SECRET` of at least 32 characters. Genie additionally requires `GEMINI_API_KEY` and an accessible `GEMINI_MODEL` in the backend environment. Restart Vite after changing its environment variables.
@@ -65,7 +72,24 @@ Deploy `frontend/` to Vercel with `npm run build` and output directory `dist`. S
 
 ## Current scope
 
-The storefront, database schema, migrations, catalog importer, Commerce API, account APIs, remote MCP tools and Genie backend are implemented. See the architecture document for the behavior and boundaries.
+| Area | Status |
+| --- | --- |
+| React storefront | Implemented |
+| Account signup, login and profiles | Implemented |
+| Restaurant search and menus | Implemented |
+| Cart and order checkout | Implemented |
+| Order tracking and cancellation | Implemented |
+| PostgreSQL schema and Alembic migrations | Implemented |
+| JSON/CSV catalog importer | Implemented |
+| FastAPI Commerce API | Implemented |
+| MCP server and tools | Implemented |
+| Genie chat and SSE streaming | Implemented |
+| Gemini integration | Implemented; requires API credentials and quota |
+| Evaluation harness and reports | Implemented; live 52-scenario run depends on Gemini quota |
+| Frontend automated tests | Implemented |
+| Backend automated tests | Implemented; database-dependent tests require dedicated `_test` databases |
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for behavior and boundaries.
 
 ## Database setup and import
 
@@ -243,6 +267,44 @@ Signup and login return `{"token":"..."}`. Send the token in the
 `Authorization: Bearer <token>` header for profile and Commerce routes.
 Tokens expire after `TOKEN_TTL_MINUTES` (default 60). Passwords are hashed
 with scrypt and are never returned.
+
+### Test logins
+
+The repository does not include a pre-seeded demo account or password. Create
+an isolated test account through signup before login:
+
+```powershell
+$body = @{
+    email = "test.student@example.com"
+    password = "test-password-123"
+    profile = @{
+        city = "Hyderabad"
+        diet = "veg"
+        allergens = @("peanuts")
+        default_budget = 500
+    }
+} | ConvertTo-Json -Depth 5
+
+$signup = Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/auth/signup" `
+    -ContentType "application/json" -Body $body
+$token = $signup.token
+```
+
+If signup reports that the account already exists, use login instead:
+
+```powershell
+$loginBody = @{
+    email = "test.student@example.com"
+    password = "test-password-123"
+} | ConvertTo-Json
+
+$login = Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/auth/login" `
+    -ContentType "application/json" -Body $loginBody
+$token = $login.token
+```
+
+For a disposable account with no password, use `POST /api/eval/token` with the
+evaluation JSON shown below. Evaluation requests always create a fresh user.
 
 For a partial profile update, send e.g. `{"diet":"jain","default_budget":750}`.
 Create a delivery address with `{"address":"12 Example Road","city":"Hyderabad"}`
@@ -572,3 +634,18 @@ This checks model access and text generation without invoking MCP tools.
 It makes a billable API request. Generation retries are limited to transient
 failures and never repeat MCP actions. Quota and configuration failures are
 returned without retrying.
+
+## AI usage log
+
+Development AI tools and outputs should be disclosed without assuming that AI
+generated code is production-ready.
+
+| Date | Tool | Usage | Human review |
+| --- | --- | --- | --- |
+| 2026-12-27 | Copilot SDK in VS Code | Architecture analysis, README documentation, implementation guidance, testing guidance and code review assistance | Required; maintainers run builds and tests and review every change |
+| 2026-12-25 or earlier | Google Gemini API | Genie model responses and evaluation smoke runs | Live calls require backend credentials and quota; evaluation results are recorded in `backend/evaluation/reports/` |
+
+The application uses Gemini only as the runtime AI service for Genie. It does
+not send the bearer token to Gemini. AI-generated responses are not authority
+for Commerce actions: availability, ownership, cart revision, price, expiry,
+dietary restrictions and explicit confirmation are validated by the backend.
