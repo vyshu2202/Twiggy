@@ -12,6 +12,7 @@ External MCP client ------> MCP /mcp -> Commerce services -> PostgreSQL
 React -> FastAPI authentication and profile routes -> Commerce services
 ```
 
+![alt text](<Twiggy System Architecture Infographic.png>)
 ## Responsibilities
 
 Commerce owns validation, permissions, transactions and persistence. MCP tools validate their input shapes and invoke Commerce operations. They never query the database directly. SQLAlchemy sessions are scoped to requests or operations and closed after use. Shared settings live in `app/config.py`. Credentials come from environment variables.

@@ -9,15 +9,15 @@ class Settings(BaseSettings):
     simulation_catalogue_mode: bool = False
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.6-flash"
-    gemini_timeout_ms: int = Field(default=60000, ge=1000, le=120000)
-    gemini_retries: int = Field(default=2, ge=0, le=2)
+    gemini_timeout_ms: int = Field(default=25000, ge=1000, le=120000)
+    gemini_retries: int = Field(default=1, ge=0, le=2)
     gemini_input_cost_per_million: float | None = Field(default=None, ge=0)
     gemini_output_cost_per_million: float | None = Field(default=None, ge=0)
     mcp_server_url: str = ""
     port: int = 8000
     genie_session_ttl_seconds: int = 1800
     genie_max_sessions: int = 500
-    genie_history_turns: int = 8
+    genie_history_turns: int = 4
     token_secret: str = ""
     token_ttl_minutes: int = 60
     mcp_allowed_hosts: list[str] = ["localhost:*", "127.0.0.1:*", "[::1]:*"]

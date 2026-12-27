@@ -1,4 +1,5 @@
 """Conversation orchestration and explicit order confirmation."""
+import asyncio
 import json
 import re
 from contextvars import ContextVar
@@ -60,24 +61,34 @@ async def verify_add(mcp, args, food, profile, activity, text):
 
 
 async def inspect_search(mcp, result, food, profile, activity, seen, text):
-    """Verify menu-only constraints and food recommendations through the same MCP."""
+    """Verify menu-only constraints and food recommendations through the same MCP concurrently."""
     wants_food = bool(re.search(r"\b(food|dish(?:es)?|meal|recommend|compare|eat)\b", text))
     menu_filter = any(k in food.constraints for k in ("avoid", "min_spice", "max_spice"))
     if not (wants_food or menu_filter) or not isinstance(result.get("restaurants"), list):
         return result
-    restaurants = result["restaurants"][:8]
-    verified, dishes = [], []
-    for restaurant in restaurants:
-        if restaurant.get("is_open") is not True or not food.restaurant_eligible(restaurant):
-            continue
+    restaurants = [
+        r for r in result["restaurants"][:8]
+        if r.get("is_open") is True and food.restaurant_eligible(r)
+    ]
+    semaphore = asyncio.Semaphore(4)
+
+    async def fetch_menu(restaurant):
         args = {"restaurant_id": restaurant["id"]}
         key = ("get_menu", json.dumps(args, sort_keys=True))
         if key in seen:
-            menu, failed = seen[key]
-        else:
+            return restaurant, *seen[key]
+        async with semaphore:
             menu, failed = await mcp.call("get_menu", args)
-            activity.append({"name": "get_menu", "result": menu, "is_error": failed})
-            seen[key] = (menu, failed)
+        seen[key] = (menu, failed)
+        entry = {"name": "get_menu", "result": menu, "is_error": failed}
+        activity.append(entry)
+        emit_event({"type": "tool", "name": "get_menu", "is_error": failed,
+                    "status": "failed" if failed else "completed"})
+        return restaurant, menu, failed
+
+    fetched = await asyncio.gather(*(fetch_menu(r) for r in restaurants))
+    verified, dishes = [], []
+    for restaurant, menu, failed in fetched:
         if failed:
             continue
         current = [{**d, "restaurant_name": restaurant.get("name"), "restaurant_open": True,
@@ -94,6 +105,25 @@ async def inspect_search(mcp, result, food, profile, activity, seen, text):
         food.displayed = "restaurants"
     return {"restaurants": verified, "verified_dishes": dishes[:30],
             "checked_restaurant_count": len(restaurants)}
+
+
+def compact_context(food):
+    return {
+        "constraints": food.constraints,
+        "restaurants": [
+            {k: r.get(k) for k in ("id", "name", "cuisine", "rating", "eta_minutes", "is_open")}
+            for r in food.restaurants[:12]
+        ],
+        "dishes": [
+            {k: d.get(k) for k in ("id", "restaurant_id", "restaurant_name", "name", "price", "veg_type", "spice_level", "rating", "allergens")}
+            for d in food.dishes[:12]
+        ],
+        "selected": (
+            {k: food.selected.get(k) for k in ("id", "restaurant_id", "name", "price")}
+            if food.selected else None
+        ),
+        "quantity": food.quantity,
+    }
 
 
 def text_content(role, text):
@@ -177,10 +207,7 @@ class Agent:
         state.food.update(message)
         food = state.food
         turn = [text_content("user", json.dumps({"message": message, "profile": identity.profile,
-                    "addresses": identity.addresses, "food_context": {
-                        "constraints": food.constraints, "restaurants": food.restaurants,
-                        "dishes": food.dishes, "selected": food.selected, "quantity": food.quantity
-                    }}, ensure_ascii=False))]
+                    "addresses": identity.addresses, "food_context": compact_context(food)}, ensure_ascii=False))]
         activity = []
 
         def record_activity(entry):
@@ -189,8 +216,11 @@ class Agent:
                         "status": "failed" if entry["is_error"] else "completed"})
 
         def finish(reply, stage=None, content=None):
-            turn.append(content if content is not None else text_content("model", reply))
-            state.turns.append(turn)
+            # Store compact plain text in history so old tool/catalog blobs aren't re-sent every turn.
+            stored_reply = content if (content is not None and not any(
+                getattr(p, "function_call", None) for p in (content.parts or [])
+            )) else text_content("model", reply)
+            state.turns.append([text_content("user", message), stored_reply])
             state.turns[:] = state.turns[-max(1, settings.genie_history_turns):]
             return {"message": reply, "tool_activity": activity, "confirmation_stage": stage, "usage": dict(usage)}
 
